@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vinyl Catalog</title>
+<style>
+  :root {
+    --white: #ffffff;
+    --off-white: #f8f8f8;
+    --light-gray: #e0e0e0;
+    --mid-gray: #999999;
+    --dark-gray: #666666;
+    --black: #000000;
+    --border: #d0d0d0;
+    --accent: #0066cc;
+    --green: #28a745;
+    --red: #dc3545;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--white);
+    color: var(--black);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 0 32px; }
+
+  /* HEADER */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 2px solid var(--black);
+    margin-bottom: 48px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .wordmark {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--black);
+    letter-spacing: -0.02em;
+  }
+
+  .tagline {
+    font-size: 0.85rem;
+    color: var(--dark-gray);
+    margin-top: 4px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stats {
+    text-align: right;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--dark-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--black);
+  }
+
+  .btn-setup {
+    font-size: 0.8rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--dark-gray);
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-setup:hover {
+    border-color: var(--black);
+    color: var(--black);
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--white);
+    border: 2px solid var(--black);
+    padding: 40px;
+    max-width: 550px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .modal p, .modal li {
+    font-size: 0.9rem;
+    color: var(--dark-gray);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .modal a { color: var(--accent); text-decoration: underline; }
+
+  .field-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--black);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--black);
+    font-size: 0.95rem;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 20px;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus {
+    border-color: var(--black);
+  }
+
+  /* SEARCH */
+  .search-section {
+    background: var(--off-white);
+    border: 1px solid var(--border);
+    padding: 32px;
+    margin-bottom: 48px;
+    position: relative;
+  }
+
+  .search-header {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .search-wrapper {
+    position: relative;
+  }
+
+  .search-row input {
+    margin-bottom: 0;
+  }
+
+  .search-hint {
+    font-size: 0.8rem;
+    color: var(--mid-gray);
+    margin-top: 12px;
+  }
+
+  /* SUGGESTIONS */
+  .suggestions {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-top: none;
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  .suggestions.visible { display: block; }
+
+  .suggestion-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--light-gray);
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .suggestion-item:last-child { border-bottom: none; }
+
+  .suggestion-item:hover {
+    background: var(--off-white);
+  }
+
+  .suggestion-cover {
+    width: 40px;
+    height: 40px;
+    background: var(--light-gray);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+
+  .suggestion-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .suggestion-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .suggestion-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .suggestion-details {
+    font-size: 0.75rem;
+    color: var(--dark-gray);
+  }
+
+  .suggestion-price {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--green);
+  }
+
+  /* LOADING */
+  .loading-inline {
+    display: none;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--mid-gray);
+  }
+
+  .loading-inline.visible { display: block; }
+
+  /* ERROR */
+  .error-msg {
+    display: none;
+    font-size: 0.9rem;
+    color: var(--red);
+    background: #fff0f0;
+    border: 1px solid #ffcccc;
+    padding: 16px 20px;
+    margin-bottom: 32px;
+  }
+
+  .error-msg.visible { display: block; }
+
+  .success-msg {
+    display: none;
+    font-size: 0.9rem;
+    color: var(--green);
+    background: #f0fff4;
+    border: 1px solid #c6f6d5;
+    padding: 16px 20px;
+    margin-bottom: 32px;
+  }
+
+  .success-msg.visible { display: block; }
+
+  /* COLLECTIONS */
+  .collection-section {
+    margin-bottom: 64px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--black);
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  .section-meta {
+    text-align: right;
+  }
+
+  .section-count {
+    font-size: 0.85rem;
+    color: var(--dark-gray);
+  }
+
+  .section-value {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--green);
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn-control {
+    font-size: 0.8rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--dark-gray);
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-control:hover {
+    border-color: var(--black);
+    color: var(--black);
+  }
+
+  .btn-control.active {
+    background: var(--black);
+    color: var(--white);
+    border-color: var(--black);
+  }
+
+  .btn-primary {
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary:hover {
+    background: var(--dark-gray);
+  }
+
+  .collection-empty {
+    text-align: center;
+    padding: 64px 32px;
+    color: var(--mid-gray);
+    font-size: 0.95rem;
+  }
+
+  .collection-list {
+    border: 1px solid var(--border);
+  }
+
+  .collection-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .collection-item:last-child { border-bottom: none; }
+
+  .collection-item:hover {
+    background: var(--off-white);
+  }
+
+  .col-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .col-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+  }
+
+  .col-details {
+    font-size: 0.85rem;
+    color: var(--dark-gray);
+  }
+
+  .col-value {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--green);
+    min-width: 80px;
+    text-align: right;
+  }
+
+  .col-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .btn-icon {
+    background: none;
+    border: none;
+    color: var(--mid-gray);
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 4px 8px;
+    transition: color 0.15s;
+  }
+
+  .btn-icon:hover { color: var(--black); }
+  .btn-icon.delete:hover { color: var(--red); }
+
+  .btn-link {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s;
+    display: inline-block;
+  }
+
+  .btn-link:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--white);
+  }
+
+  /* CUSTOM LISTS */
+  .custom-lists {
+    margin-bottom: 48px;
+  }
+
+  .list-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .list-tab {
+    font-size: 0.85rem;
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--dark-gray);
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .list-tab:hover {
+    border-color: var(--black);
+  }
+
+  .list-tab.active {
+    background: var(--black);
+    color: var(--white);
+    border-color: var(--black);
+  }
+
+  .list-tab-delete {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 4px;
+  }
+
+  .list-tab-delete:hover {
+    color: var(--red);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .collection-item {
+      flex-wrap: wrap;
+    }
+    
+    .col-value {
+      width: 100%;
+      text-align: left;
+      margin-top: 8px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="wordmark">Vinyl Catalog</div>
+        <div class="tagline">Track your collection and its value</div>
+      </div>
+      <div class="header-actions">
+        <div class="stats">
+          <div class="stat-label">Total Value</div>
+          <div class="stat-value" id="totalValue">$0.00</div>
+        </div>
+        <button class="btn-setup" onclick="openSetupModal()">⚙ Setup</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEARCH -->
+  <div class="search-section">
+    <div class="search-header">Search Discogs</div>
+    <div class="search-wrapper">
+      <input type="text" id="searchInput" placeholder="Type to search for artist, album, or catalog number…" 
+             oninput="handleSearchInput()"
+             onfocus="handleSearchInput()">
+      <div class="suggestions" id="suggestions"></div>
+      <div class="loading-inline" id="searchLoading">Searching...</div>
+    </div>
+    <div class="search-hint">Type to see live suggestions • Click to add to your lists</div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="error-msg" id="errorMsg"></div>
+  <div class="success-msg" id="successMsg"></div>
+
+  <!-- COLLECTION -->
+  <div class="collection-section">
+    <div class="section-header">
+      <div class="section-title">My Collection</div>
+      <div class="section-meta">
+        <div class="section-count" id="collectionCount">0 records</div>
+        <div class="section-value" id="collectionValue">$0.00</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-control active" onclick="sortList('collection', 'album', this)">Album</button>
+      <button class="btn-control" onclick="sortList('collection', 'artist', this)">Artist</button>
+      <button class="btn-control" onclick="sortList('collection', 'year', this)">Year</button>
+      <button class="btn-control" onclick="sortList('collection', 'value', this)">Value</button>
+      <button class="btn-control" onclick="exportCSV('collection')" style="margin-left: auto;">Export CSV</button>
+    </div>
+
+    <div id="collectionEmpty" class="collection-empty">
+      Your collection is empty. Search above to add records.
+    </div>
+    <div class="collection-list" id="collectionList"></div>
+  </div>
+
+  <!-- WANTLIST -->
+  <div class="collection-section">
+    <div class="section-header">
+      <div class="section-title">Wantlist</div>
+      <div class="section-meta">
+        <div class="section-count" id="wantlistCount">0 records</div>
+        <div class="section-value" id="wantlistValue">$0.00</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-control active" onclick="sortList('wantlist', 'album', this)">Album</button>
+      <button class="btn-control" onclick="sortList('wantlist', 'artist', this)">Artist</button>
+      <button class="btn-control" onclick="sortList('wantlist', 'year', this)">Year</button>
+      <button class="btn-control" onclick="sortList('wantlist', 'value', this)">Value</button>
+      <button class="btn-control" onclick="exportCSV('wantlist')" style="margin-left: auto;">Export CSV</button>
+    </div>
+
+    <div id="wantlistEmpty" class="collection-empty">
+      No records in your wantlist.
+    </div>
+    <div class="collection-list" id="wantlistList"></div>
+  </div>
+
+  <!-- CUSTOM LISTS -->
+  <div class="collection-section custom-lists">
+    <div class="section-header">
+      <div class="section-title">Custom Lists</div>
+      <button class="btn-primary" onclick="openNewListModal()">+ New List</button>
+    </div>
+
+    <div class="list-tabs" id="listTabs"></div>
+
+    <div id="customListContent"></div>
+  </div>
+
+</div>
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="setupModal" onclick="if(event.target===this) closeModal('setupModal')">
+  <div class="modal">
+    <h2>Setup</h2>
+    <p>
+      To use automatic search, you need a free Discogs Personal Access Token:
+    </p>
+    <ol>
+      <li>Go to <a href="https://www.discogs.com/settings/developers" target="_blank">discogs.com/settings/developers</a></li>
+      <li>Click "Generate new token"</li>
+      <li>Copy the token and paste below</li>
+    </ol>
+    <label class="field-label">Discogs Token</label>
+    <input type="text" id="tokenInput" placeholder="Paste your token here…">
+    <button class="btn-primary" style="width:100%; padding: 12px;" onclick="saveToken()">Save Token</button>
+  </div>
+</div>
+
+<!-- NEW LIST MODAL -->
+<div class="modal-overlay" id="newListModal" onclick="if(event.target===this) closeModal('newListModal')">
+  <div class="modal">
+    <h2>Create New List</h2>
+    <p>Create a custom list to organize your vinyl records (e.g., "Jazz Collection", "To Sell", "Favorites")</p>
+    <label class="field-label">List Name</label>
+    <input type="text" id="newListName" placeholder="e.g., Jazz Collection">
+    <button class="btn-primary" style="width:100%; padding: 12px;" onclick="createNewList()">Create List</button>
+  </div>
+</div>
+
+<!-- ADD TO LIST MODAL -->
+<div class="modal-overlay" id="addToListModal" onclick="if(event.target===this) closeModal('addToListModal')">
+  <div class="modal">
+    <h2>Add to Lists</h2>
+    <p id="addToListTitle"></p>
+    <div id="listCheckboxes"></div>
+    <button class="btn-primary" style="width:100%; padding: 12px; margin-top: 20px;" onclick="confirmAddToLists()">Add to Selected Lists</button>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const API_BASE = window.location.origin; // Use same origin as frontend
+let discogsToken = localStorage.getItem('discogs_token') || '';
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let collection = JSON.parse(localStorage.getItem('vinyl_collection') || '[]');
+let wantlist = JSON.parse(localStorage.getItem('vinyl_wantlist') || '[]');
+let customLists = JSON.parse(localStorage.getItem('vinyl_custom_lists') || '{}');
+let sorts = {
+  collection: 'album',
+  wantlist: 'album'
+};
+
+let searchTimeout = null;
+let currentRecord = null;
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+(function init() {
+  if (!discogsToken) {
+    openSetupModal();
+  }
+  renderAll();
+  
+  // Click outside to close suggestions
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrapper')) {
+      hideSuggestions();
+    }
+  });
+})();
+
+// ─── SETUP ────────────────────────────────────────────────────────────────────
+function openSetupModal() {
+  document.getElementById('tokenInput').value = discogsToken;
+  document.getElementById('setupModal').classList.add('open');
+}
+
+function saveToken() {
+  const val = document.getElementById('tokenInput').value.trim();
+  if (!val) return;
+  discogsToken = val;
+  localStorage.setItem('discogs_token', val);
+  closeModal('setupModal');
+  showSuccess('Token saved!');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ─── SEARCH ───────────────────────────────────────────────────────────────────
+function handleSearchInput() {
+  const query = document.getElementById('searchInput').value.trim();
+  
+  if (query.length < 2) {
+    hideSuggestions();
+    return;
+  }
+
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    fetchSuggestions(query);
+  }, 300);
+}
+
+async function fetchSuggestions(query) {
+  if (!discogsToken) {
+    showError('Please set up your Discogs token first');
+    openSetupModal();
+    return;
+  }
+
+  showSearchLoading(true);
+  hideSuggestions();
+
+  try {
+    const url = `${API_BASE}/api/search?q=${encodeURIComponent(query)}&token=${discogsToken}&per_page=8`;
+    const res = await fetch(url);
+
+    if (!res.ok) {
+      throw new Error('Search failed');
+    }
+
+    const data = await res.json();
+
+    if (!data.results || data.results.length === 0) {
+      showSearchLoading(false);
+      return;
+    }
+
+    // Fetch pricing for results
+    const results = await Promise.all(data.results.map(async (r) => {
+      const price = await fetchPrice(r.id);
+      return {
+        id: r.id,
+        title: r.title,
+        year: r.year || '',
+        label: r.label ? r.label[0] : '',
+        catno: r.catno || '',
+        country: r.country || '',
+        coverUrl: r.thumb || '',
+        uri: r.uri,
+        price: price
+      };
+    }));
+
+    renderSuggestions(results);
+    showSearchLoading(false);
+  } catch (err) {
+    console.error('Search error:', err);
+    showError('Search failed: ' + err.message);
+    showSearchLoading(false);
+  }
+}
+
+async function fetchPrice(releaseId) {
+  try {
+    const url = `${API_BASE}/api/pricing/${releaseId}?token=${discogsToken}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.lowest_price?.value || null;
+  } catch(e) {
+    return null;
+  }
+}
+
+function renderSuggestions(results) {
+  const container = document.getElementById('suggestions');
+  container.innerHTML = '';
+
+  results.forEach(r => {
+    const item = document.createElement('div');
+    item.className = 'suggestion-item';
+    item.onclick = () => selectRecord(r);
+
+    const titleParts = r.title.split(' - ');
+    const artist = titleParts[0] || '';
+    const album = titleParts.length > 1 ? titleParts.slice(1).join(' - ') : r.title;
+
+    const coverHtml = r.coverUrl 
+      ? `<img src="${esc(r.coverUrl)}" alt="Cover">`
+      : '🎵';
+
+    const details = [r.year, r.label, r.catno].filter(Boolean).join(' • ');
+    const priceHtml = r.price ? `<div class="suggestion-price">$${r.price.toFixed(2)}</div>` : '';
+
+    item.innerHTML = `
+      <div class="suggestion-cover">${coverHtml}</div>
+      <div class="suggestion-info">
+        <div class="suggestion-title">${esc(album)}</div>
+        <div class="suggestion-details">${esc(artist)} • ${esc(details)}</div>
+      </div>
+      ${priceHtml}
+    `;
+
+    container.appendChild(item);
+  });
+
+  container.classList.add('visible');
+}
+
+function hideSuggestions() {
+  document.getElementById('suggestions').classList.remove('visible');
+}
+
+function showSearchLoading(show) {
+  document.getElementById('searchLoading').classList.toggle('visible', show);
+}
+
+// ─── SELECT RECORD ────────────────────────────────────────────────────────────
+function selectRecord(record) {
+  currentRecord = record;
+  hideSuggestions();
+  document.getElementById('searchInput').value = '';
+  openAddToListModal(record);
+}
+
+function openAddToListModal(record) {
+  const titleParts = record.title.split(' - ');
+  const artist = titleParts[0] || '';
+  const album = titleParts.length > 1 ? titleParts.slice(1).join(' - ') : record.title;
+  
+  document.getElementById('addToListTitle').textContent = `${album} by ${artist}`;
+  
+  const container = document.getElementById('listCheckboxes');
+  container.innerHTML = '';
+  
+  // Collection
+  const collectionChecked = collection.some(r => r.id === record.id);
+  container.innerHTML += `
+    <label style="display: block; margin: 12px 0; font-size: 0.9rem;">
+      <input type="checkbox" id="addToCollection" ${collectionChecked ? 'checked' : ''}> 
+      My Collection
+    </label>
+  `;
+  
+  // Wantlist
+  const wantlistChecked = wantlist.some(r => r.id === record.id);
+  container.innerHTML += `
+    <label style="display: block; margin: 12px 0; font-size: 0.9rem;">
+      <input type="checkbox" id="addToWantlist" ${wantlistChecked ? 'checked' : ''}> 
+      Wantlist
+    </label>
+  `;
+  
+  // Custom lists
+  Object.keys(customLists).forEach(listName => {
+    const checked = customLists[listName].some(r => r.id === record.id);
+    container.innerHTML += `
+      <label style="display: block; margin: 12px 0; font-size: 0.9rem;">
+        <input type="checkbox" class="customListCheck" data-list="${esc(listName)}" ${checked ? 'checked' : ''}> 
+        ${esc(listName)}
+      </label>
+    `;
+  });
+  
+  document.getElementById('addToListModal').classList.add('open');
+}
+
+function confirmAddToLists() {
+  if (!currentRecord) return;
+  
+  const titleParts = currentRecord.title.split(' - ');
+  const artist = titleParts[0] || '';
+  const album = titleParts.length > 1 ? titleParts.slice(1).join(' - ') : currentRecord.title;
+  
+  const entry = {
+    id: currentRecord.id,
+    album: album,
+    artist: artist,
+    year: currentRecord.year,
+    label: currentRecord.label,
+    catno: currentRecord.catno,
+    country: currentRecord.country,
+    currentValue: currentRecord.price || 0,
+    discogsUrl: `https://www.discogs.com${currentRecord.uri}`,
+    marketplaceUrl: `https://www.discogs.com/sell/list?release_id=${currentRecord.id}&ev=rb`,
+    dateAdded: new Date().toISOString().split('T')[0],
+  };
+  
+  // Collection
+  const addToCollection = document.getElementById('addToCollection').checked;
+  if (addToCollection && !collection.some(r => r.id === entry.id)) {
+    collection.unshift({...entry});
+  } else if (!addToCollection) {
+    collection = collection.filter(r => r.id !== entry.id);
+  }
+  
+  // Wantlist
+  const addToWantlist = document.getElementById('addToWantlist').checked;
+  if (addToWantlist && !wantlist.some(r => r.id === entry.id)) {
+    wantlist.unshift({...entry});
+  } else if (!addToWantlist) {
+    wantlist = wantlist.filter(r => r.id !== entry.id);
+  }
+  
+  // Custom lists
+  document.querySelectorAll('.customListCheck').forEach(cb => {
+    const listName = cb.dataset.list;
+    const isChecked = cb.checked;
+    
+    if (isChecked && !customLists[listName].some(r => r.id === entry.id)) {
+      customLists[listName].unshift({...entry});
+    } else if (!isChecked) {
+      customLists[listName] = customLists[listName].filter(r => r.id !== entry.id);
+    }
+  });
+  
+  saveAll();
+  renderAll();
+  closeModal('addToListModal');
+  showSuccess('Lists updated!');
+}
+
+// ─── CUSTOM LISTS ─────────────────────────────────────────────────────────────
+function openNewListModal() {
+  document.getElementById('newListName').value = '';
+  document.getElementById('newListModal').classList.add('open');
+}
+
+function createNewList() {
+  const name = document.getElementById('newListName').value.trim();
+  if (!name) return;
+  
+  if (customLists[name]) {
+    showError('List already exists');
+    return;
+  }
+  
+  customLists[name] = [];
+  saveAll();
+  renderCustomLists();
+  closeModal('newListModal');
+  showSuccess(`Created list: ${name}`);
+}
+
+function deleteCustomList(listName) {
+  if (!confirm(`Delete list "${listName}"?`)) return;
+  delete customLists[listName];
+  saveAll();
+  renderCustomLists();
+  showSuccess('List deleted');
+}
+
+// ─── REMOVE FROM LIST ─────────────────────────────────────────────────────────
+function removeFromList(listName, id) {
+  if (listName === 'collection') {
+    collection = collection.filter(r => r.id !== id);
+  } else if (listName === 'wantlist') {
+    wantlist = wantlist.filter(r => r.id !== id);
+  } else {
+    customLists[listName] = customLists[listName].filter(r => r.id !== id);
+  }
+  saveAll();
+  renderAll();
+}
+
+// ─── SORTING ──────────────────────────────────────────────────────────────────
+function sortList(listName, sortBy, btn) {
+  sorts[listName] = sortBy;
+  btn.parentElement.querySelectorAll('.btn-control').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+function getSortedList(list, sortBy) {
+  const sorted = [...list];
+  
+  switch(sortBy) {
+    case 'album':
+      sorted.sort((a, b) => a.album.localeCompare(b.album));
+      break;
+    case 'artist':
+      sorted.sort((a, b) => a.artist.localeCompare(b.artist));
+      break;
+    case 'year':
+      sorted.sort((a, b) => (b.year || '').toString().localeCompare((a.year || '').toString()));
+      break;
+    case 'value':
+      sorted.sort((a, b) => (b.currentValue || 0) - (a.currentValue || 0));
+      break;
+  }
+  
+  return sorted;
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderList('collection', collection, sorts.collection);
+  renderList('wantlist', wantlist, sorts.wantlist);
+  renderCustomLists();
+  updateTotals();
+}
+
+function renderList(listName, items, sortBy) {
+  const sorted = getSortedList(items, sortBy);
+  const listEl = document.getElementById(listName + 'List');
+  const emptyEl = document.getElementById(listName + 'Empty');
+
+  if (sorted.length === 0) {
+    emptyEl.style.display = 'block';
+    listEl.innerHTML = '';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+
+  listEl.innerHTML = sorted.map(record => {
+    const details = [
+      record.artist,
+      record.year,
+      record.label,
+      record.catno,
+      record.country
+    ].filter(Boolean).join(' • ');
+
+    const valueText = record.currentValue 
+      ? `$${record.currentValue.toFixed(2)}`
+      : 'N/A';
+
+    const viewBtn = record.discogsUrl
+      ? `<a href="${esc(record.discogsUrl)}" target="_blank" class="btn-link">View</a>`
+      : '';
+
+    const buyBtn = listName === 'wantlist' && record.marketplaceUrl
+      ? `<a href="${esc(record.marketplaceUrl)}" target="_blank" class="btn-link">Buy</a>`
+      : '';
+
+    return `
+      <div class="collection-item">
+        <div class="col-info">
+          <div class="col-title">${esc(record.album)}</div>
+          <div class="col-details">${esc(details)}</div>
+        </div>
+        <div class="col-value">${valueText}</div>
+        <div class="col-actions">
+          ${viewBtn}
+          ${buyBtn}
+          <button class="btn-icon delete" onclick="removeFromList('${listName}', ${record.id})" title="Remove">×</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCustomLists() {
+  const tabsContainer = document.getElementById('listTabs');
+  const contentContainer = document.getElementById('customListContent');
+  
+  const listNames = Object.keys(customLists);
+  
+  if (listNames.length === 0) {
+    tabsContainer.innerHTML = '<div style="color: var(--mid-gray); font-size: 0.9rem;">No custom lists yet</div>';
+    contentContainer.innerHTML = '';
+    return;
+  }
+  
+  tabsContainer.innerHTML = listNames.map(name => `
+    <div class="list-tab">
+      ${esc(name)} (${customLists[name].length})
+      <button class="list-tab-delete" onclick="deleteCustomList('${esc(name)}')" title="Delete list">×</button>
+    </div>
+  `).join('');
+  
+  // Render all custom lists content
+  contentContainer.innerHTML = listNames.map(name => {
+    const items = customLists[name];
+    const total = items.reduce((sum, r) => sum + (r.currentValue || 0), 0);
+    
+    if (items.length === 0) {
+      return `
+        <div style="margin-bottom: 48px;">
+          <h3 style="font-size: 1.2rem; margin-bottom: 16px;">${esc(name)}</h3>
+          <div class="collection-empty" style="padding: 32px;">Empty list</div>
+        </div>
+      `;
+    }
+    
+    return `
+      <div style="margin-bottom: 48px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 style="font-size: 1.2rem;">${esc(name)}</h3>
+          <div style="font-size: 1rem; font-weight: 600; color: var(--green);">$${total.toFixed(2)}</div>
+        </div>
+        <div class="collection-list">
+          ${items.map(record => {
+            const details = [record.artist, record.year, record.label, record.catno].filter(Boolean).join(' • ');
+            const valueText = record.currentValue ? `$${record.currentValue.toFixed(2)}` : 'N/A';
+            const viewBtn = record.discogsUrl ? `<a href="${esc(record.discogsUrl)}" target="_blank" class="btn-link">View</a>` : '';
+            
+            return `
+              <div class="collection-item">
+                <div class="col-info">
+                  <div class="col-title">${esc(record.album)}</div>
+                  <div class="col-details">${esc(details)}</div>
+                </div>
+                <div class="col-value">${valueText}</div>
+                <div class="col-actions">
+                  ${viewBtn}
+                  <button class="btn-icon delete" onclick="removeFromList('${esc(name)}', ${record.id})" title="Remove">×</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateTotals() {
+  const collectionTotal = collection.reduce((sum, r) => sum + (r.currentValue || 0), 0);
+  const wantlistTotal = wantlist.reduce((sum, r) => sum + (r.currentValue || 0), 0);
+  
+  let customTotal = 0;
+  Object.values(customLists).forEach(list => {
+    customTotal += list.reduce((sum, r) => sum + (r.currentValue || 0), 0);
+  });
+
+  const grandTotal = collectionTotal + wantlistTotal + customTotal;
+
+  document.getElementById('totalValue').textContent = `$${grandTotal.toFixed(2)}`;
+  document.getElementById('collectionCount').textContent = `${collection.length} record${collection.length === 1 ? '' : 's'}`;
+  document.getElementById('collectionValue').textContent = `$${collectionTotal.toFixed(2)}`;
+  document.getElementById('wantlistCount').textContent = `${wantlist.length} record${wantlist.length === 1 ? '' : 's'}`;
+  document.getElementById('wantlistValue').textContent = `$${wantlistTotal.toFixed(2)}`;
+}
+
+// ─── EXPORT ───────────────────────────────────────────────────────────────────
+function exportCSV(listName) {
+  let items;
+  if (listName === 'collection') items = collection;
+  else if (listName === 'wantlist') items = wantlist;
+  else items = customLists[listName] || [];
+  
+  if (items.length === 0) return;
+  
+  const rows = [
+    ['Album', 'Artist', 'Year', 'Label', 'Catalog #', 'Country', 'Current Value', 'Discogs URL', 'Date Added'],
+    ...items.map(r => [
+      r.album, r.artist, r.year, r.label, r.catno, r.country,
+      r.currentValue ? r.currentValue.toFixed(2) : '', r.discogsUrl, r.dateAdded
+    ])
+  ];
+  
+  const csv = rows.map(r => r.map(v => `"${(v||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vinyl-${listName}.csv`;
+  a.click();
+}
+
+// ─── PERSISTENCE ──────────────────────────────────────────────────────────────
+function saveAll() {
+  localStorage.setItem('vinyl_collection', JSON.stringify(collection));
+  localStorage.setItem('vinyl_wantlist', JSON.stringify(wantlist));
+  localStorage.setItem('vinyl_custom_lists', JSON.stringify(customLists));
+}
+
+// ─── UI HELPERS ───────────────────────────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.add('visible');
+  setTimeout(() => el.classList.remove('visible'), 5000);
+  document.getElementById('successMsg').classList.remove('visible');
+}
+
+function showSuccess(msg) {
+  const el = document.getElementById('successMsg');
+  el.textContent = msg;
+  el.classList.add('visible');
+  setTimeout(() => el.classList.remove('visible'), 3000);
+  document.getElementById('errorMsg').classList.remove('visible');
+}
+
+function esc(str) {
+  return String(str || '')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#039;');
+}
+</script>
+</body>
+</html>
